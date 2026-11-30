@@ -15,12 +15,14 @@ ROOT = Path(__file__).parents[1]
 
 def test_release_versions_are_consistent():
     import tomllib
-    from icloud_caldav import __version__
+    from kalends import __version__
     manifest = yaml.safe_load((ROOT / "plugin.yaml").read_text())
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     lock = tomllib.loads((ROOT / "uv.lock").read_text())
-    local = next(package for package in lock["package"] if package["name"] == "hermes-icloud-caldav")
-    assert manifest["version"] == project["project"]["version"] == local["version"] == __version__ == "0.3.0"
+    local = next(package for package in lock["package"] if package["name"] == "hermes-kalends")
+    assert project["project"]["name"] == local["name"]
+    assert project["tool"]["setuptools"]["packages"] == ["kalends"]
+    assert manifest["version"] == project["project"]["version"] == local["version"] == __version__ == "0.3.1"
 
 
 class FakeContext:
@@ -36,9 +38,10 @@ class FakeContext:
 
 
 def test_manifest_and_registration_match():
-    from icloud_caldav.schemas import MUTATIONS
+    from kalends.schemas import MUTATIONS
 
     manifest = yaml.safe_load((ROOT / "plugin.yaml").read_text())
+    assert manifest["name"] == "kalends"
     spec = importlib.util.spec_from_file_location(
         "caldav_plugin_entry", ROOT / "__init__.py", submodule_search_locations=[str(ROOT)]
     )
@@ -55,6 +58,7 @@ def test_manifest_and_registration_match():
         "icloud_event_create", "icloud_event_update", "icloud_event_delete", "icloud_event_move",
     }
     for tool in ctx.tools:
+        assert tool["toolset"] == "kalends"
         encoded = json.dumps(tool["schema"]).lower()
         assert "password" not in encoded and "credential" not in encoded
     assert not ctx.hooks  # Writes confirm in their handler, after host hook dispatch.
@@ -70,11 +74,12 @@ def test_manifest_and_registration_match():
 
 def test_dashboard_backend_and_desktop_component_are_importable_contracts():
     dashboard_manifest = json.loads((ROOT / "dashboard" / "manifest.json").read_text())
-    assert dashboard_manifest == {"name": "icloud-caldav", "api": "plugin_api.py"}
+    assert dashboard_manifest == {"name": "kalends", "api": "plugin_api.py"}
     spec = importlib.util.spec_from_file_location("caldav_dashboard_api", ROOT / "dashboard" / "plugin_api.py")
     module = importlib.util.module_from_spec(spec)
     assert spec.loader
     spec.loader.exec_module(module)
+    assert module.PLUGIN_ID == dashboard_manifest["name"]
     paths = {route.path for route in module.router.routes}
     assert {"/status", "/discover", "/permissions", "/disconnect"} <= paths
 
@@ -88,7 +93,7 @@ def test_dashboard_backend_and_desktop_component_are_importable_contracts():
 
 @pytest.mark.parametrize('operation', ['create', 'update', 'delete', 'move'])
 def test_mutations_require_a_fresh_confirmation_on_each_call(operation, monkeypatch):
-    from icloud_caldav import runtime, tools
+    from kalends import runtime, tools
 
     prompts, writes = [], []
     answers = iter(['accept', 'decline', 'cancel'])
@@ -96,6 +101,7 @@ def test_mutations_require_a_fresh_confirmation_on_each_call(operation, monkeypa
 
     def confirm(message, description, **options):
         assert options.get('remember_key') is None
+        assert options['surface'] == 'kalends'
         prompts.append(message)
         return next(answers)
 
@@ -132,7 +138,7 @@ def test_mutations_require_a_fresh_confirmation_on_each_call(operation, monkeypa
 
 
 def test_missing_confirmation_support_blocks_writes_but_not_reads(monkeypatch):
-    from icloud_caldav import runtime, tools
+    from kalends import runtime, tools
 
     monkeypatch.setitem(sys.modules, 'tools.approval_prompt', None)
     monkeypatch.setattr(runtime, 'prepare_service', lambda: pytest.fail('missing consent should block preparation'))

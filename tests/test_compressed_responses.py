@@ -10,9 +10,9 @@ import pytest
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from icloud_caldav import client as client_module
-from icloud_caldav.client import CalDAVClient, CalDAVError
-from icloud_caldav.security import SecurityError
+from kalends import client as client_module
+from kalends.client import CalDAVClient, CalDAVError
+from kalends.security import SecurityError
 
 
 @contextmanager

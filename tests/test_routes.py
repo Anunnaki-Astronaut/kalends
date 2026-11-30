@@ -159,7 +159,7 @@ def test_http_exception_detail_is_not_public(api,monkeypatch):
 
 def test_backend_owner_identity_is_opaque_and_context_scoped(monkeypatch,tmp_path):
     from contextvars import ContextVar
-    from icloud_caldav import runtime
+    from kalends import runtime
     profile=ContextVar('test_profile',default='launch')
     cfg={'server_url':runtime.DEFAULT_URL,'apple_id':'synthetic@example.invalid'}
     secret_value=['synthetic-secret']
@@ -260,6 +260,6 @@ def test_status_version_and_weather_snapshot_failure_do_not_deny_calendars(monke
     def fail(): raise ValueError('PRIVATE location key')
     monkeypatch.setattr(weather, 'snapshot', fail)
     result = api.status_data()
-    assert result['plugin_version'] == sys.modules[api._runtime.__package__].__version__ == '0.3.0'
+    assert result['plugin_version'] == sys.modules[api._runtime.__package__].__version__ == '0.3.1'
     assert result['connected'] and result['weather_enabled'] is False
     assert not any(value in str(result) for value in ('PRIVATE', 'synthetic-secret', 'synthetic@example.invalid'))

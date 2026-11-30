@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from dateutil import rrule
-from icloud_caldav.client import CalDAVClient
-from icloud_caldav.ics import build_event, update_event, event_to_dict, events_in_range
-from icloud_caldav.security import SecurityError
+from kalends.client import CalDAVClient
+from kalends.ics import build_event, update_event, event_to_dict, events_in_range
+from kalends.security import SecurityError
 
 RAW = build_event(title='Synthetic', start='2026-11-03T14:00:00Z', end='2026-11-03T15:00:00Z', uid='synthetic')
 START = datetime.fromisoformat('2026-11-03T00:00:00+00:00')
@@ -25,7 +25,7 @@ def client(transport):
 
 @pytest.mark.parametrize('field', [b'ATTENDEE:mailto:x@example.invalid', b'ORGANIZER:mailto:x@example.invalid', b'RDATE:20261104T140000Z', b'EXDATE:20261104T140000Z'])
 def test_shared_mutation_refusal(field):
-    from icloud_caldav.ics import mutation_eligible
+    from kalends.ics import mutation_eligible
     raw = RAW.replace(b'END:VEVENT', field + b'\r\nEND:VEVENT')
     with pytest.raises(ValueError): mutation_eligible(raw)
     with pytest.raises(ValueError): update_event(raw, title='Changed')
@@ -81,8 +81,8 @@ def test_readback_must_match_intent():
 
 @pytest.mark.parametrize('field', [b'ATTENDEE:mailto:x@example.invalid',b'ORGANIZER:mailto:x@example.invalid',b'RDATE:20261104T140000Z',b'EXDATE:20261104T140000Z',b'METHOD:REQUEST'])
 def test_service_refusal_sends_no_writes(tmp_path,field):
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
     raw=RAW.replace(b'END:VEVENT',field+b'\r\nEND:VEVENT')
     calls=[]
     c=client(lambda r: calls.append(r.method) or httpx.Response(200,content=raw,headers={'etag':'"1"'}))
@@ -97,9 +97,9 @@ def test_service_refusal_sends_no_writes(tmp_path,field):
 
 @pytest.mark.parametrize('lost', ['put','readback'])
 def test_ambiguous_create_is_durable_and_never_retried(tmp_path,lost):
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
-    from icloud_caldav.client import IndeterminateError
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
+    from kalends.client import IndeterminateError
     stored={}; writes=[]
     def transport(r):
         if r.method=='PUT':
@@ -120,7 +120,7 @@ def test_ambiguous_create_is_durable_and_never_retried(tmp_path,lost):
     finally: c.close()
 
 def test_public_error_redaction():
-    from icloud_caldav.tools import _run
+    from kalends.tools import _run
     import json
     result=json.loads(_run(lambda: (_ for _ in ()).throw(ValueError('password=synthetic-secret https://user:pass@example.invalid'))))
     assert 'synthetic-secret' not in str(result)
@@ -171,9 +171,9 @@ def test_get_accepts_master_and_exception():
     assert result['recurring'] and len(result['exceptions'])==1
 
 def test_repeat_update_returns_reconcile_before_reading(tmp_path):
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
-    from icloud_caldav.client import IndeterminateError
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
+    from kalends.client import IndeterminateError
     calls=[]; stored=[RAW]
     def transport(r):
         calls.append(r.method)
@@ -190,12 +190,12 @@ def test_repeat_update_returns_reconcile_before_reading(tmp_path):
     finally:c.close()
 
 def test_semantic_readback_accepts_offset_normalization():
-    from icloud_caldav.ics import semantically_equal
+    from kalends.ics import semantically_equal
     same=build_event(title='Synthetic',start='2026-11-03T09:00:00-05:00',end='2026-11-03T10:00:00-05:00',uid='synthetic')
     assert semantically_equal(RAW,same)
 
 def test_tool_client_closes_on_parser_failure(monkeypatch):
-    from icloud_caldav import tools
+    from kalends import tools
     closed=[]
     class Service:
         def __enter__(self):return self
@@ -208,8 +208,8 @@ def test_tool_client_closes_on_parser_failure(monkeypatch):
 @pytest.mark.parametrize('href',['https://caldav.icloud.com/allowed-else/x.ics','https://p123-caldav.icloud.com/allowed/x.ics','/allowed/x.ics','https://caldav.icloud.com/allowed/sub/x.ics'])
 @pytest.mark.parametrize('method',['get_event','update_event','delete_event'])
 def test_service_membership_rejects_before_transport(tmp_path,href,method):
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
     calls=[];c=client(lambda r:calls.append(r) or httpx.Response(500))
     p=PermissionStore(tmp_path/'p.json');p.replace({'https://caldav.icloud.com/allowed/':{"read": True, "create": True, "edit": True, "delete": True}})
     kwargs={} if method=='get_event' else dict(etag='"1"',explicit_user_request=True,operation_id='scope-test')
@@ -237,7 +237,7 @@ def test_rdate_only_is_recurring_and_expanded():
 ])
 def test_recurrence_projects_master_once(monkeypatch, recurrence):
     import copy
-    from icloud_caldav import ics
+    from kalends import ics
 
     deepcopy = copy.deepcopy
     project = ics._event_component_to_dict
@@ -276,8 +276,8 @@ def test_cancelled_detachment_suppresses_master_occurrence():
 
 
 def test_occurrence_budget_checked_before_projecting_override(monkeypatch):
-    from icloud_caldav import ics
-    from icloud_caldav.exceptions import WorkBudgetError
+    from kalends import ics
+    from kalends.exceptions import WorkBudgetError
 
     project = ics._event_component_to_dict
 
@@ -304,7 +304,7 @@ def test_client_total_request_budget():
     finally:c.close()
 
 def test_write_redirect_to_same_resource_never_retries():
-    from icloud_caldav.client import IndeterminateError
+    from kalends.client import IndeterminateError
     calls=[]
     href='https://caldav.icloud.com/allowed/x.ics'
     c=client(lambda r:calls.append(r.method) or httpx.Response(307,headers={'location':href}))
@@ -315,9 +315,9 @@ def test_write_redirect_to_same_resource_never_retries():
 
 def test_reconciliation_read_distinguishes_absence_from_failure(monkeypatch,tmp_path):
     import json
-    from icloud_caldav import tools
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
+    from kalends import tools
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
     p=PermissionStore(tmp_path/'p.json');p.replace({'https://caldav.icloud.com/allowed/':{"read": True, "create": False, "edit": False, "delete": False}})
     monkeypatch.setattr(tools,'_service',lambda:CalendarService(client(lambda r:httpx.Response(404)),p))
     result=json.loads(tools.event_get({'calendar_id':'https://caldav.icloud.com/allowed/','href':'https://caldav.icloud.com/allowed/x.ics'}))
@@ -342,7 +342,7 @@ def _run_recurrence_probe(
 ):
     code = textwrap.dedent(f'''\
         from datetime import datetime
-        from icloud_caldav.ics import build_event, events_in_range
+        from kalends.ics import build_event, events_in_range
 
         raw = build_event(
             title="Budget probe",
@@ -428,8 +428,8 @@ def test_supported_frequency_period_work_stops_at_query_horizon(monkeypatch, rul
 
 
 def test_query_events_enforces_one_cumulative_recurrence_budget(tmp_path):
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
 
     collection = "https://caldav.icloud.com/allowed/"
     raw = RAW.replace(b"END:VEVENT", b"RRULE:FREQ=YEARLY;COUNT=2\r\nEND:VEVENT")
@@ -530,9 +530,9 @@ def test_this_and_future_exception_is_rejected_instead_of_misexpanded():
 
 
 def test_definitive_conflict_releases_operation_reservation(tmp_path):
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
-    from icloud_caldav.client import ConflictError
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
+    from kalends.client import ConflictError
     calls=[]
     def transport(request):
         calls.append(request.method)
@@ -555,8 +555,8 @@ def test_definitive_conflict_releases_operation_reservation(tmp_path):
 @pytest.mark.parametrize('method_value',['REQUEST','REPLY','CANCEL'])
 @pytest.mark.parametrize('operation',['update_event','delete_event'])
 def test_calendar_method_mutation_refusal_sends_no_write(tmp_path,method_value,operation):
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
     raw=RAW.replace(b'BEGIN:VCALENDAR',f'BEGIN:VCALENDAR\r\nMETHOD:{method_value}'.encode())
     calls=[]
     c=client(lambda request:calls.append(request.method) or httpx.Response(200,content=raw,headers={'etag':'"1"'}))

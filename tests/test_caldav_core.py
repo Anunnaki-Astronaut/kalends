@@ -9,14 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from icloud_caldav.client import CalDAVClient, ConflictError
-from icloud_caldav.ics import build_event, update_event, events_in_range
-from icloud_caldav.security import SecurityError, validate_caldav_url
-from icloud_caldav.service import CalendarService, PermissionDenied
-from icloud_caldav.storage import PermissionStore
+from kalends.client import CalDAVClient, ConflictError
+from kalends.ics import build_event, update_event, events_in_range
+from kalends.security import SecurityError, validate_caldav_url
+from kalends.service import CalendarService, PermissionDenied
+from kalends.storage import PermissionStore
 
 def test_create_title_limit_applies_to_stored_trimmed_title():
-    from icloud_caldav.ics import event_to_dict
+    from kalends.ics import event_to_dict
     dates = {"start": "2026-01-01", "end": "2026-01-02", "uid": "synthetic-title-limit"}
     assert event_to_dict(build_event(title="  " + "X" * 500 + "  ", **dates))["title"] == "X" * 500
     with pytest.raises(ValueError, match="at most 500"):
@@ -298,7 +298,7 @@ def test_conditional_put_race_after_preflight(caldav_server,tmp_path):
 
 @pytest.mark.parametrize('failure',['lost-put','failed-readback'])
 def test_committed_write_is_reconciled_without_duplicate(caldav_server,tmp_path,failure):
-    from icloud_caldav.client import IndeterminateError
+    from kalends.client import IndeterminateError
     client=CalDAVClient(caldav_server,'apple@example.com','app-password',allow_loopback_http=True)
     p=PermissionStore(tmp_path/'p.json');collection=caldav_server+'/calendars/work/';p.replace({collection:{"read": True, "create": True, "edit": True, "delete": True}})
     svc=CalendarService(client,p)

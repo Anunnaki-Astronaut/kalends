@@ -11,11 +11,11 @@ from zoneinfo import ZoneInfo
 import pytest
 from icalendar import Calendar, Event
 
-from icloud_caldav.client import CalDAVClient
-from icloud_caldav.exceptions import PermissionDenied
-from icloud_caldav.ics import _bounds, mutation_eligible, update_event
-from icloud_caldav.service import CalendarService
-from icloud_caldav.storage import PermissionStore
+from kalends.client import CalDAVClient
+from kalends.exceptions import PermissionDenied
+from kalends.ics import _bounds, mutation_eligible, update_event
+from kalends.service import CalendarService
+from kalends.storage import PermissionStore
 from test_caldav_core import CalDAVFixtureHandler, caldav_server
 
 

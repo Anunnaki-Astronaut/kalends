@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Updated the Desktop appearance mode icons and separate Settings gear. Added Anunnaki Light and Dark presets.
+- Renamed the plugin ID to `kalends`. This release is a fresh install; no preferences, credentials, or calendar grants migrate from `icloud-caldav`.
+- Kept optional automation file checks from preventing the calendar API from starting on systems without the required filesystem flags. Native Windows is not verified.
+- Added [step-by-step setup](docs/INSTALL.md) for iCloud CalDAV, Pirate Weather, and Sonarr and Radarr iCal links.
+
 ## 0.3.0
 
 - Open **Kalends** from the Desktop sidebar to browse a month, see a day's agenda, and open event details. Today's date and the selected date have separate markers. The calendar works with the keyboard.

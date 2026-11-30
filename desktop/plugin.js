@@ -9,8 +9,8 @@ const CAPABILITY_LABELS = Object.freeze({ read: 'Read', create: 'Create', edit: 
 // Host deep links. Account credentials are entered ONLY on the host-rendered
 // Agent settings form (config_schema); this plugin has no credential control,
 // secret RPC or browser persistence of its own.
-const CALENDAR_SETTINGS_HREF = '/settings?tab=plugins&plugin=icloud-caldav'
-const ACCOUNT_SETUP_HREF = '/settings?tab=plugins&agent=icloud-caldav'
+const CALENDAR_SETTINGS_HREF = '/settings?tab=plugins&plugin=kalends'
+const ACCOUNT_SETUP_HREF = '/settings?tab=plugins&agent=kalends'
 const CONNECTION_MESSAGES = Object.freeze({
   gateway: 'Hermes backend is disconnected. Reconnect the gateway, then refresh.',
   unverified: 'Backend owner is unverified. Refresh to continue.',
@@ -150,6 +150,11 @@ const PRESETS = {
   Cobalt: {
     light: { background: '#F1F5FF', panel: '#E1E9FF', text: '#12234D', accent: '#234AC5', selected: '#CFDDFF', todayBackground: '#203CA0', todayText: '#FFFFFF' },
     dark: { background: '#10182F', panel: '#1B2850', text: '#E8F0FF', accent: '#9FB4FF', selected: '#304787', todayBackground: '#B5C5FF', todayText: '#10182F' }
+  },
+  // Shared Unraid/UniFi colors. Today uses the accent fill and canvas-colored text.
+  Anunnaki: {
+    light: { background: '#FAF8F3', panel: '#EAE2D3', text: '#1C1B1A', accent: '#704718', selected: '#E5D3B7', todayBackground: '#704718', todayText: '#FAF8F3' },
+    dark: { background: '#0C1420', panel: '#64442D', text: '#E9EFF6', accent: '#F1BE77', selected: '#533829', todayBackground: '#F1BE77', todayText: '#0C1420' }
   }
 }
 const hexColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : null
@@ -305,6 +310,7 @@ const APPEARANCE_CSS = `
 .caldav-settings .kal-editor-label {font-size:13px; display:block; margin-bottom:4px}
 .caldav-settings .kal-presets {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 10px; margin-bottom:14px; max-width:460px}
 .caldav-settings .kal-presets button {display:flex; align-items:center; gap:5px; text-align:left; min-width:0; min-height:36px; padding:5px 7px; border-color:var(--kal-rule); background:var(--ui-bg-primary); font-size:13px}
+.caldav-settings .kal-presets button.kal-preset-wide {grid-column:span 2; justify-self:start}
 .caldav-settings .kal-presets button[aria-pressed=true] {font-weight:600}
 .caldav-settings .kal-preset-dots {display:inline-flex; flex:none; align-items:center}
 .caldav-settings .kal-preset-dots > span {width:9px; height:9px; border-radius:50%; border:1px solid color-mix(in srgb,currentColor 25%,transparent)}
@@ -365,11 +371,39 @@ function ToolbarIcon({ name }) {
   const d = { calendar: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M14 14h2', previous: 'M14 6l-6 6 6 6', next: 'M10 6l6 6-6 6', down: 'M6 9l6 6 6-6', check: 'M4 12l5 5L20 6', eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', trash: 'M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 9v8 M14 9v8', refresh: 'M21 5v6h-6 M20.5 11a8 8 0 1 0-1.8 6.7' }[name]
   return jsx('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false, children: jsx('path', { d }) })
 }
-function ModeSelector({ appearance = defaultAppearance(), onChange }) {
+// Appearance Mode Icons on the 20 × 20 grid.
+const CALENDAR_APPEARANCE_PATHS = {
+  desktop: 'M 3.25 3 H 16.75 Q 18.5 3 18.5 4.75 V 11.85 Q 18.5 13.6 16.75 13.6 H 11.45 L 11.83 15.35 H 13.6 Q 14.4 15.35 14.4 16.15 V 16.25 Q 14.4 17.05 13.6 17.05 H 6.4 ' +
+    'Q 5.6 17.05 5.6 16.25 V 16.15 Q 5.6 15.35 6.4 15.35 H 8.17 L 8.55 13.6 H 3.25 Q 1.5 13.6 1.5 11.85 V 4.75 Q 1.5 3 3.25 3 Z ' +
+    'M 3.25 5.23 V 10.85 Q 3.25 11.35 3.75 11.35 H 16.25 Q 16.75 11.35 16.75 10.85 V 5.23 Q 16.75 4.73 16.25 4.73 H 3.75 Q 3.25 4.73 3.25 5.23 Z',
+  system: 'M 9.25 2.0 C 13.668 2 17.25 5.582 17.25 10 C 17.25 14.418 13.668 18 9.25 18 C 4.832 18 1.25 14.418 1.25 10 C 1.25 5.582 4.832 2 9.25 2 Z ' +
+    'M 9.25 3.7 C 5.770 3.7 2.95 6.520 2.95 10 C 2.95 13.480 5.770 16.3 9.25 16.3 Z',
+  light: 'M 10 6.55 C 11.905 6.55 13.45 8.095 13.45 10 C 13.45 11.905 11.905 13.45 10 13.45 C 8.095 13.45 6.55 11.905 6.55 10 C 6.55 8.095 8.095 6.55 10 6.55 Z ' +
+    'M 16.2 10 L 18.25 10 M 14.384 14.384 L 15.834 15.834 M 10 16.2 L 10 18.25 M 5.616 14.384 L 4.166 15.834 M 3.8 10 L 1.75 10 M 5.616 5.616 L 4.166 4.166 M 10 3.8 L 10 1.75 M 14.384 5.616 L 15.834 4.166',
+  dark: 'M 12.22 2.72 C 7.94 1.48 3.18 4.46 2.75 9.21 C 2.32 13.91 5.87 17.61 10.45 17.65 C 13.35 17.68 16.06 16.04 17.35 13.50 ' +
+    'C 14.30 14.09 11.58 12.68 10.36 10.19 C 9.13 7.68 9.95 4.60 12.22 2.72 Z',
+  // Settings Icon, separate from the appearance mode controls.
+  gear: 'M 7.801 3.81 Q 7.961 3.744 8.115 3.456 L 8.71 2.339 Q 8.864 2.051 9.25 2.051 L 10.75 2.051 Q 11.136 2.051 11.29 2.339 L 11.885 3.456 Q 12.039 3.744 12.199 3.81 ' +
+    'L 12.822 4.068 Q 12.982 4.135 13.294 4.04 L 14.505 3.671 Q 14.817 3.576 15.091 3.849 L 16.151 4.909 Q 16.424 5.183 16.329 5.495 L 15.96 6.706 Q 15.865 7.018 15.932 7.178 ' +
+    'L 16.19 7.801 Q 16.256 7.961 16.544 8.115 L 17.661 8.71 Q 17.949 8.864 17.949 9.25 L 17.949 10.75 Q 17.949 11.136 17.661 11.29 L 16.544 11.885 Q 16.256 12.039 16.19 12.199 ' +
+    'L 15.932 12.822 Q 15.865 12.982 15.96 13.294 L 16.329 14.505 Q 16.424 14.817 16.151 15.091 L 15.091 16.151 Q 14.817 16.424 14.505 16.329 L 13.294 15.96 Q 12.982 15.865 12.822 15.932 ' +
+    'L 12.199 16.19 Q 12.039 16.256 11.885 16.544 L 11.29 17.661 Q 11.136 17.949 10.75 17.949 L 9.25 17.949 Q 8.864 17.949 8.71 17.661 L 8.115 16.544 Q 7.961 16.256 7.801 16.19 ' +
+    'L 7.178 15.932 Q 7.018 15.865 6.706 15.96 L 5.495 16.329 Q 5.183 16.424 4.909 16.151 L 3.849 15.091 Q 3.576 14.817 3.671 14.505 L 4.04 13.294 Q 4.135 12.982 4.068 12.822 ' +
+    'L 3.81 12.199 Q 3.744 12.039 3.456 11.885 L 2.339 11.29 Q 2.051 11.136 2.051 10.75 L 2.051 9.25 Q 2.051 8.864 2.339 8.71 L 3.456 8.115 Q 3.744 7.961 3.81 7.801 ' +
+    'L 4.068 7.178 Q 4.135 7.018 4.04 6.706 L 3.671 5.495 Q 3.576 5.183 3.849 4.909 L 4.909 3.849 Q 5.183 3.576 5.495 3.671 L 6.706 4.04 Q 7.018 4.135 7.178 4.068 Z ' +
+    'M 10 7.52 C 11.37 7.52 12.48 8.63 12.48 10 C 12.48 11.37 11.37 12.48 10 12.48 C 8.63 12.48 7.52 11.37 7.52 10 C 7.52 8.63 8.63 7.52 10 7.52 Z'
+}
+function CalendarAppearanceIcon({ name }) {
+  const paint = name === 'desktop' || name === 'system'
+    ? { fill: 'currentColor', fillRule: 'nonzero' }
+    : { fill: 'none', stroke: 'currentColor', strokeWidth: 1.65, strokeLinecap: 'round', strokeLinejoin: 'round' }
+  return jsx('svg', { width: 20, height: 20, viewBox: '0 0 20 20', ...paint, 'aria-hidden': true, focusable: false, children: jsx('path', { d: CALENDAR_APPEARANCE_PATHS[name] }) })
+}
+function ModeSelector({ appearance = defaultAppearance(), onChange, calendarIcons = false }) {
   return jsxs('div', { className: 'kal-mode', children: [
     jsx('div', { className: 'kal-mode-buttons', role: 'group', 'aria-label': 'Appearance mode', children: MODES.map(([value, label]) => jsxs('button', {
       type: 'button', 'aria-label': label, title: label, 'aria-pressed': appearance.mode === value, onClick: () => onChange(value),
-      children: [jsx('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true, children:
+      children: [calendarIcons ? jsx(CalendarAppearanceIcon, { name: value }) : jsx('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true, children:
         jsx('path', { d: { desktop: 'M3 4h18v13H3z M8 21h8 M12 17v4', system: 'M12 3a9 9 0 1 0 0 18V3z M12 3a9 9 0 0 1 0 18', light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 1v3 M12 20v3 M1 12h3 M20 12h3 M4 4l2 2 M18 18l2 2 M4 20l2-2 M18 6l2-2', dark: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z' }[value] }) })]
     }, value)) }),
   ] })
@@ -539,7 +573,7 @@ function AppearanceSettings({ appearance = defaultAppearance(), store, ctx, acti
               jsx('div', { className: 'kal-presets', children: Object.entries(PRESETS).map(([name, pair]) => {
                 const palette = pair[mode]
                 const chosen = Object.keys(PALETTE_FIELDS).every(key => hexColor(drafts[mode][key]) === hexColor(palette[key]))
-                return jsxs('button', { type: 'button', 'aria-pressed': chosen, onClick: () => {
+                return jsxs('button', { type: 'button', className: name === 'Anunnaki' ? 'kal-preset-wide' : undefined, 'aria-pressed': chosen, onClick: () => {
                   setPresets(current => ({ ...current, [mode]: name }))
                   setDrafts(current => ({ ...current, [mode]: { ...palette } }))
                 }, children: [
@@ -781,8 +815,8 @@ function SettingsPage({ ctx, lifecycle, appearance, store, activeMode }) {
   return jsxs('div', { className: 'caldav-settings text-sm', children: [
     jsx('style', { children: APPEARANCE_CSS + ACCESS_CSS }),
     jsxs('header', { className: 'kal-settings-heading', children: [
-      jsxs('div', { className: 'kal-row', children: [jsx('strong', { children: 'Kalends' }), jsx('span', { children: 'v0.3.0' })] }),
-      jsx('a', { className: 'kal-back', href: '/icloud-caldav', onClick: event => { event.preventDefault(); host.navigate('/icloud-caldav') }, children: 'Back to Calendar' }),
+      jsxs('div', { className: 'kal-row', children: [jsx('strong', { children: 'Kalends' }), jsx('span', { children: 'v0.3.1' })] }),
+      jsx('a', { className: 'kal-back', href: '/kalends', onClick: event => { event.preventDefault(); host.navigate('/kalends') }, children: 'Back to Calendar' }),
       jsx('h1', { children: 'Kalends Settings' })
     ] }),
     loading && jsx('p', { role: 'status', children: 'Loading account and calendar access…' }),
@@ -1521,10 +1555,10 @@ function CalendarPage({ ctx, lifecycle, appearance = defaultAppearance(), store 
     jsx('style', { children: APPEARANCE_CSS + CALENDAR_CSS + INDIGO_CSS }),
     jsxs('div', { className: 'caldav-inner', children: [
       jsxs('div', { className: 'caldav-brand', children: [
-        jsxs('div', { children: [jsx(ToolbarIcon, { name: 'calendar' }), jsx('strong', { children: 'Kalends' }), jsx('span', { className: 'caldav-version', children: 'v0.3.0' })] }),
+         jsxs('div', { children: [jsx(ToolbarIcon, { name: 'calendar' }), jsx('strong', { children: 'Kalends' }), jsx('span', { className: 'caldav-version', children: 'v0.3.1' })] }),
         jsxs('div', { className: 'kal-brand-actions', children: [
-          jsx(ModeSelector, { appearance, onChange: mode => setAppearanceMessage(store?.save({ mode }) ? '' : 'Local storage is unavailable. Appearance was not saved.') }),
-          jsx('button', { type: 'button', className: 'kal-settings-shortcut', 'aria-label': 'Open Kalends Settings', title: 'Open Kalends Settings', onClick: () => host.navigate(CALENDAR_SETTINGS_HREF), children: jsx(SpecialIcon, { name: 'settings', size: 18 }) })
+          jsx(ModeSelector, { appearance, calendarIcons: true, onChange: mode => setAppearanceMessage(store?.save({ mode }) ? '' : 'Local storage is unavailable. Appearance was not saved.') }),
+          jsx('button', { type: 'button', className: 'kal-settings-shortcut', 'aria-label': 'Open Kalends Settings', title: 'Open Kalends Settings', onClick: () => host.navigate(CALENDAR_SETTINGS_HREF), children: jsx(CalendarAppearanceIcon, { name: 'gear' }) })
         ] })
       ] }),
       appearanceMessage && jsx('p', { role: 'status', children: appearanceMessage }),
@@ -1921,7 +1955,7 @@ function SpecialPanel({ mode, clock, grid, selected, today, select, shift, retry
 }
 
 export default {
-  id: 'icloud-caldav',
+  id: 'kalends',
   name: 'Kalends',
   defaultEnabled: false,
   register(ctx) {
@@ -1931,9 +1965,9 @@ export default {
     ctx.onDispose?.(() => appearance.dispose())
     ctx.onDispose?.(() => { for (const dispose of [...lifecycle]) { dispose.clear(); dispose() } })
     if (ctx.register) {
-      ctx.register({ id: 'calendar', area: ROUTES_AREA, title: 'Kalends', data: { path: '/icloud-caldav' }, render: () => jsx(AppearanceFrame, { ctx, lifecycle, store: appearance }) })
-      ctx.register({ id: 'calendar-nav', area: SIDEBAR_NAV_AREA, data: { path: '/icloud-caldav', label: 'Kalends', codicon: 'calendar' } })
-      ctx.register({ id: 'open-calendar', area: PALETTE_AREA, data: { id: 'open-calendar', label: 'Open Kalends', run: () => host.navigate('/icloud-caldav') } })
+      ctx.register({ id: 'calendar', area: ROUTES_AREA, title: 'Kalends', data: { path: '/kalends' }, render: () => jsx(AppearanceFrame, { ctx, lifecycle, store: appearance }) })
+      ctx.register({ id: 'calendar-nav', area: SIDEBAR_NAV_AREA, data: { path: '/kalends', label: 'Kalends', codicon: 'calendar' } })
+      ctx.register({ id: 'open-calendar', area: PALETTE_AREA, data: { id: 'open-calendar', label: 'Open Kalends', run: () => host.navigate('/kalends') } })
     }
     ctx.registerSettingsPage?.({
       id: 'settings',

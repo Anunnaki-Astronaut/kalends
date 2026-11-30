@@ -11,6 +11,8 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from .runtime import PLUGIN_ID
+
 CONDITIONS = frozenset({
     "clear-day", "clear-night", "rain", "snow", "sleet", "wind",
     "fog", "cloudy", "partly-cloudy-day", "partly-cloudy-night",
@@ -40,7 +42,7 @@ def snapshot():
     from hermes_constants import get_hermes_home
     from agent.secret_scope import get_secret_str
     raw = load_config_readonly()
-    cfg = (((raw.get("plugins") or {}).get("entries") or {}).get("icloud-caldav") or {}).get("settings") or {}
+    cfg = (((raw.get("plugins") or {}).get("entries") or {}).get(PLUGIN_ID) or {}).get("settings") or {}
     result = (str(get_hermes_home()), cfg.get("weather_consent") is True,
             cfg.get("forecast_latitude"), cfg.get("forecast_longitude"),
             get_secret_str("KALENDS_PIRATE_WEATHER_KEY") if cfg.get("weather_consent") is True else None)

@@ -8,11 +8,13 @@ It's an unofficial plugin, not an Apple product.
 
 ## Quick start
 
+**v0.3.1 is a fresh install under the `kalends` ID.** If you have `icloud-caldav` installed, [keep it disabled as a fallback](docs/INSTALL.md#before-upgrading-or-rolling-back). Settings and calendar grants are not migrated. Verified on macOS; native Windows support is not verified.
+
 1. In Hermes Desktop, open **Capabilities → Plugins → Install from Git**. Paste `https://github.com/Anunnaki-Astronaut/kalends` and review the install. Install **Desktop** on your computer and **Agent** on the Hermes backend you use. If Hermes runs locally, that's the same machine.
 2. Open **Kalends** in the sidebar, then click the gear. In **Accounts**, click **Set up iCloud account**. Enter your Apple Account sign-in and an [app-specific password](https://support.apple.com/en-us/102654) in **Agent settings**, not in chat.
 3. Return to **Kalends Settings** and click **Test and discover calendars**. Turn on **Read** for the calendars you want to see. Click **Save calendar access**, then go **Back to Calendar**.
 
-[Full setup guide](docs/INSTALL.md) · [Using Kalends](docs/INSTALL.md#use-the-calendar) · [Troubleshooting](docs/INSTALL.md#troubleshooting)
+[Full setup guide](docs/INSTALL.md) · [iCloud CalDAV](docs/INSTALL.md#icloud-caldav) · [Pirate Weather](docs/INSTALL.md#pirate-weather-forecast) · [Sonarr and Radarr](docs/INSTALL.md#sonarr-and-radarr-ical-feeds) · [Troubleshooting](docs/INSTALL.md#troubleshooting)
 
 Kalends works with one iCloud account per Hermes profile. You can use it as a plain calendar or add a forecast, show Sonarr and Radarr dates, and see when selected Hermes jobs are due. [Set up those extras](docs/INSTALL.md#optional-views) only if you want them.
 

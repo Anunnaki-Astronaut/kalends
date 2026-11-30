@@ -19,8 +19,8 @@ from pydantic import BaseModel
 
 def _agent_runtime():
     # A private, file-rooted package works even when dashboard loads before agent.
-    root = Path(__file__).resolve().parents[1] / 'icloud_caldav'
-    name = '_icloud_dashboard_' + __import__('hashlib').sha256(str(root).encode()).hexdigest()[:16]
+    root = Path(__file__).resolve().parents[1] / 'kalends'
+    name = '_kalends_dashboard_' + __import__('hashlib').sha256(str(root).encode()).hexdigest()[:16]
     if name not in sys.modules:
         spec = importlib.util.spec_from_file_location(name, root/'__init__.py', submodule_search_locations=[str(root)])
         module = importlib.util.module_from_spec(spec)

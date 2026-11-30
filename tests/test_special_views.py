@@ -8,7 +8,7 @@ from fastapi import FastAPI
 import httpx
 import pytest
 
-from icloud_caldav import special_views as special
+from kalends import special_views as special
 
 
 def test_scheduler_snapshot_projects_only_next_run_and_does_not_repair(tmp_path):
@@ -178,7 +178,7 @@ def test_selection_is_profile_local_and_refuses_links(tmp_path):
         special.save_jobs(b, [], lambda: True)
     cron = b / "cron"
     cron.mkdir()
-    (cron / "jobs.json").symlink_to(a / "plugin-data/icloud-caldav/automation-selection.json")
+    (cron / "jobs.json").symlink_to(a / "plugin-data/kalends/automation-selection.json")
     with pytest.raises(OSError):
         special.scheduler_jobs(b, datetime.now(timezone.utc))
 

@@ -2,7 +2,7 @@
 
 `desktop/plugin.js` adds Kalends to the sidebar and renders the calendar and settings. It uses the Hermes Desktop SDK to talk to the selected backend. It keeps the events you're viewing in memory and saves appearance preferences on the device.
 
-`dashboard/plugin_api.py` checks who owns the session and what calendar access they've saved. In `icloud_caldav/`, the client talks to iCloud, the parser handles supported repeating events, and the permission store checks each operation. Hermes Agent tools use that same service. Put real app-specific passwords in the Hermes settings form, never in fixtures or sample commands.
+`dashboard/plugin_api.py` checks who owns the session and what calendar access they've saved. In `kalends/`, the client talks to iCloud, the parser handles supported repeating events, and the permission store checks each operation. Hermes Agent tools use that same service. Put real app-specific passwords in the Hermes settings form, never in fixtures or sample commands. The Python distribution is `hermes-kalends`. `kalends` is the Agent and Desktop ID; this release does not migrate state from `icloud-caldav`.
 
 ## Read and write boundaries
 

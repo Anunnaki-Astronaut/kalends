@@ -27,12 +27,12 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from icloud_caldav.client import CalDAVClient, ConflictError, IndeterminateError
-from icloud_caldav.exceptions import CalDAVError, PermissionDenied
-from icloud_caldav.operations import Operations
-from icloud_caldav.security import SecurityError
-from icloud_caldav.service import CalendarService
-from icloud_caldav.storage import PermissionStore
+from kalends.client import CalDAVClient, ConflictError, IndeterminateError
+from kalends.exceptions import CalDAVError, PermissionDenied
+from kalends.operations import Operations
+from kalends.security import SecurityError
+from kalends.service import CalendarService
+from kalends.storage import PermissionStore
 from test_caldav_core import CalDAVFixtureHandler
 from http.server import ThreadingHTTPServer
 
@@ -426,7 +426,7 @@ def test_existing_ledger_security_and_bound_are_retained(move_wire, unsafe):
 
 
 def test_tool_schema_dispatch_and_partial_envelope(move_wire, monkeypatch):
-    from icloud_caldav import runtime, schemas, tools
+    from kalends import runtime, schemas, tools
     name = 'icloud_event_move'
     assert name in schemas.MUTATIONS and name in tools.HANDLERS
     params = schemas.SCHEMAS[name]['parameters']

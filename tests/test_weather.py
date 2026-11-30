@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from icloud_caldav import weather
+from kalends import weather
 
 
 @pytest.fixture(autouse=True)
@@ -77,7 +77,7 @@ def test_snapshot_without_consent_never_reads_forecast_secret(monkeypatch):
     import sys
     import types
     config = types.ModuleType("hermes_cli.config")
-    config.load_config_readonly = lambda: {"plugins": {"entries": {"icloud-caldav": {"settings": {"weather_consent": False}}}}}
+    config.load_config_readonly = lambda: {"plugins": {"entries": {"kalends": {"settings": {"weather_consent": False}}}}}
     constants = types.ModuleType("hermes_constants")
     constants.get_hermes_home = lambda: "synthetic-profile"
     secret = types.ModuleType("agent.secret_scope")

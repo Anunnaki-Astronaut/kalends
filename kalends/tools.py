@@ -38,7 +38,7 @@ def _mutate(operation, args):
         except ImportError:
             return json.dumps(denied)
 
-        from .runtime import prepare_service
+        from .runtime import PLUGIN_ID, prepare_service
 
         fields = ("operation_id", "calendar_id", "destination_calendar_id", "href", "etag", "title",
                   "start", "end", "description", "location")
@@ -49,7 +49,7 @@ def _mutate(operation, args):
         if request_elicitation_consent(
             f"Calendar {operation}: " + json.dumps(summary, ensure_ascii=True),
             "Review the proposed calendar change. Approve only if you requested it.",
-            surface="icloud-caldav", title="Confirm calendar change?",
+            surface=PLUGIN_ID, title="Confirm calendar change?",
         ) != "accept":
             return json.dumps(denied)
         with open_service() as svc:

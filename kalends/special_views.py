@@ -37,8 +37,16 @@ MAX_JOBS = 250
 MAX_SELECTION = 100
 _JOB_ID = re.compile(r"[A-Za-z0-9_-]{1,96}")
 _PREFS = "automation-selection.json"
-_DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-_FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+_AUTOMATION_FILES_SUPPORTED = (
+    os.name == "posix"
+    and all(hasattr(os, flag) for flag in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK", "geteuid"))
+    # CPython lists rename (the same directory-relative operation as replace)
+    # in supports_dir_fd, rather than listing replace separately.
+    and {os.open, os.mkdir, os.rename, os.unlink} <= os.supports_dir_fd
+)
+if _AUTOMATION_FILES_SUPPORTED:
+    _DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 
 
 def _title(value, limit=200):
@@ -52,6 +60,8 @@ def _title(value, limit=200):
 @contextmanager
 def _directory(home, parts, create=False):
     """Follow the host's profile anchor, not links below it."""
+    if not _AUTOMATION_FILES_SUPPORTED:
+        raise NotImplementedError("secure automation file access is unavailable on this platform")
     fd = os.open(home, _DIR)
     try:
         for part in parts:

@@ -396,10 +396,10 @@ def test_busy_query_retains_exact_retry_contract(api, query_env):
 
 @pytest.mark.parametrize('method', ['query_events', 'get_event'])
 def test_service_rechecks_permission_after_read(tmp_path, method):
-    from icloud_caldav.client import Resource
-    from icloud_caldav.exceptions import PermissionDenied
-    from icloud_caldav.service import CalendarService
-    from icloud_caldav.storage import PermissionStore
+    from kalends.client import Resource
+    from kalends.exceptions import PermissionDenied
+    from kalends.service import CalendarService
+    from kalends.storage import PermissionStore
 
     store = PermissionStore(tmp_path / 'permissions.json')
     store.replace({CAL: {"read": True, "create": False, "edit": False, "delete": False}})

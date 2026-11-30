@@ -275,7 +275,7 @@ test('settings successful empty discovery reports empty success, not untested or
 test('native settings opens Settings and Appearance with collapsed Theme Maker and explicit bulk actions', async () => {
   const f = await harness({ rows: rows({ name: 'Alpha', caps: caps('read') }) });
   // Tracer bullet for the registered native page, not rendered/visual proof.
-  // Gear parity target: /settings?tab=plugins&plugin=icloud-caldav.
+  // Gear parity target: /settings?tab=plugins&plugin=kalends.
   // Account navigation stays unchanged; rendered route coverage follows later.
   const content = n => {
     if (n == null || typeof n === 'boolean') return '';
@@ -491,7 +491,7 @@ for (const state of ['not_configured', 'missing_apple_id', 'missing_credential']
   assert(setup, 'setup CTA shown');
   setup.props.onClick();
   await f.flush();
-  assert.deepEqual(f.navigation, ['/settings?tab=plugins&agent=icloud-caldav']);
+  assert.deepEqual(f.navigation, ['/settings?tab=plugins&agent=kalends']);
   assert.equal(f.inputs().some(n => n.props.type === 'password'), false, 'no credential control');
 });
 

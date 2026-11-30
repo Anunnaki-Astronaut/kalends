@@ -7,7 +7,7 @@ from .client import CalDAVClient
 from .service import CalendarService
 from .storage import PermissionStore
 
-PLUGIN_ID = "icloud-caldav"
+PLUGIN_ID = "kalends"
 SECRET_ENV = "ICLOUD_CALDAV_APP_PASSWORD"
 DEFAULT_URL = "https://caldav.icloud.com"
 

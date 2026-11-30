@@ -3,8 +3,8 @@ requires = ["setuptools>=75,<82"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hermes-icloud-caldav"
-version = "0.3.0"
+name = "hermes-kalends"
+version = "0.3.1"
 description = "Kalends calendar sidebar and iCloud CalDAV tools for Hermes"
 requires-python = ">=3.11"
 dependencies = [
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [tool.setuptools]
-packages = ["icloud_caldav"]
+packages = ["kalends"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

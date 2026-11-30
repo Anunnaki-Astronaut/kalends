@@ -24,12 +24,12 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from icloud_caldav.client import CalDAVClient
-from icloud_caldav.exceptions import PermissionDenied
-from icloud_caldav.ics import build_event
-from icloud_caldav.security import SecurityError
-from icloud_caldav.service import CalendarService
-from icloud_caldav.storage import PermissionStore
+from kalends.client import CalDAVClient
+from kalends.exceptions import PermissionDenied
+from kalends.ics import build_event
+from kalends.security import SecurityError
+from kalends.service import CalendarService
+from kalends.storage import PermissionStore
 from test_caldav_core import CalDAVFixtureHandler, caldav_server
 from test_routes import api, run_async
 
@@ -318,7 +318,7 @@ def test_dashboard_rejects_undiscovered_calendar(dashboard_env):
 
 
 def test_tools_list_exposes_effective_caps_and_migration_notice(tmp_path, monkeypatch):
-    from icloud_caldav import tools
+    from kalends import tools
     store = PermissionStore(tmp_path / 'permissions.json')
     before = write_file(store.path, {CAL: 'read-write'})
     client = types.SimpleNamespace(discover_calendars=lambda: [{'id': CAL}], close=lambda: None)
@@ -331,7 +331,7 @@ def test_tools_list_exposes_effective_caps_and_migration_notice(tmp_path, monkey
 
 
 def test_runtime_tool_calls_use_current_profile_and_account(tmp_path, monkeypatch):
-    from icloud_caldav import runtime, tools
+    from kalends import runtime, tools
     scope = ContextVar('stage3_scope', default=('A', 'one@example.invalid'))
     storage = types.ModuleType('plugins.plugin_storage')
     storage.plugin_data_dir = lambda _: tmp_path / scope.get()[0]
@@ -351,7 +351,7 @@ def test_runtime_tool_calls_use_current_profile_and_account(tmp_path, monkeypatc
         def __init__(self, *_):
             pass
         def get(self, href):
-            from icloud_caldav.client import Resource
+            from kalends.client import Resource
             wire.append(scope.get())
             return Resource(href, '"seed"', build_event(title='Synthetic',
                             start='2026-11-03', end='2026-11-04', uid='scope'))

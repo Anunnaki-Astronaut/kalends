@@ -43,8 +43,8 @@ wheels = [
 ]
 
 [[package]]
-name = "hermes-icloud-caldav"
-version = "0.3.0"
+name = "hermes-kalends"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },

@@ -12,11 +12,11 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from icloud_caldav.client import CalDAVClient, IndeterminateError
-from icloud_caldav.errors import public_error
-from icloud_caldav.ics import RecurrenceWorkBudget, events_in_range
-from icloud_caldav.service import CalendarService
-from icloud_caldav import tools
+from kalends.client import CalDAVClient, IndeterminateError
+from kalends.errors import public_error
+from kalends.ics import RecurrenceWorkBudget, events_in_range
+from kalends.service import CalendarService
+from kalends import tools
 from test_compressed_responses import wire_server
 from test_routes import load as load_dashboard
 
