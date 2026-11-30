@@ -1,5 +1,6 @@
 name: kalends
 version: 0.3.1
+requires_hermes: ">=0.22.3"
 manifest_version: 2
 api_version: 1
 description: Kalends calendar sidebar for Hermes, with iCloud sync and per-calendar access controls
